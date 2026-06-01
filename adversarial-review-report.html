@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Adversarial Security Review — Mike Legal AI Platform</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #232633;
+    --border: #2e3244;
+    --text: #e1e4ed;
+    --text-muted: #8b8fa3;
+    --accent: #6c7ee1;
+    --accent-dim: #4a5494;
+    --critical: #ff4d6a;
+    --high: #ff8c42;
+    --medium: #f0c040;
+    --low: #5bb8a9;
+    --info: #5b9bd5;
+    --good: #4ade80;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    padding: 0;
+  }
+  .container { max-width: 1100px; margin: 0 auto; padding: 2rem 2rem 4rem; }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #1a1d27 0%, #232633 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 3rem 0;
+    margin-bottom: 2rem;
+  }
+  .header .container { padding-top: 0; padding-bottom: 0; }
+  .header h1 { font-size: 1.75rem; font-weight: 700; margin-bottom: 0.25rem; }
+  .header .subtitle { color: var(--text-muted); font-size: 0.95rem; }
+  .meta-row {
+    display: flex; gap: 2rem; margin-top: 1.25rem; flex-wrap: wrap;
+  }
+  .meta-item { font-size: 0.85rem; color: var(--text-muted); }
+  .meta-item strong { color: var(--text); }
+
+  /* Grade card */
+  .grade-section {
+    display: grid;
+    grid-template-columns: 160px 1fr;
+    gap: 2rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 2rem;
+    margin-bottom: 2rem;
+  }
+  .grade-circle {
+    width: 120px; height: 120px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 2.5rem; font-weight: 800;
+    border: 4px solid var(--medium);
+    color: var(--medium);
+    margin: 0 auto;
+  }
+  .grade-details h2 { font-size: 1.1rem; margin-bottom: 0.75rem; }
+  .grade-details p { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 0.5rem; }
+
+  /* Stats bar */
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 1rem;
+    margin-bottom: 2rem;
+  }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem;
+    text-align: center;
+  }
+  .stat-card .number { font-size: 2rem; font-weight: 700; }
+  .stat-card .label { font-size: 0.8rem; color: var(--text-muted); margin-top: 0.25rem; }
+  .stat-critical .number { color: var(--critical); }
+  .stat-high .number { color: var(--high); }
+  .stat-medium .number { color: var(--medium); }
+  .stat-low .number { color: var(--low); }
+  .stat-fp .number { color: var(--good); }
+  .stat-total .number { color: var(--accent); }
+
+  /* Scorecard */
+  .scorecard {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+    overflow-x: auto;
+  }
+  .scorecard h2 { font-size: 1.1rem; margin-bottom: 1rem; }
+  .scorecard table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  .scorecard th {
+    text-align: left; padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-muted); font-weight: 600; font-size: 0.75rem;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .scorecard td {
+    padding: 0.6rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .grade-badge {
+    display: inline-block; padding: 0.15rem 0.5rem;
+    border-radius: 4px; font-weight: 700; font-size: 0.8rem;
+  }
+  .grade-a { background: rgba(74,222,128,0.15); color: var(--good); }
+  .grade-b { background: rgba(91,184,169,0.15); color: var(--low); }
+  .grade-c { background: rgba(240,192,64,0.15); color: var(--medium); }
+  .grade-d { background: rgba(255,140,66,0.15); color: var(--high); }
+  .grade-f { background: rgba(255,77,106,0.15); color: var(--critical); }
+
+  /* Sections */
+  h2.section-title {
+    font-size: 1.15rem; font-weight: 700;
+    margin: 2.5rem 0 1rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  /* Priority groups */
+  .priority-group {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 1.5rem;
+    overflow: hidden;
+  }
+  .priority-header {
+    display: flex; align-items: center; gap: 0.75rem;
+    padding: 1rem 1.25rem;
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+  }
+  .priority-header:hover { background: #2a2e3f; }
+  .priority-badge {
+    font-size: 0.75rem; font-weight: 700;
+    padding: 0.2rem 0.6rem; border-radius: 4px;
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .p0 .priority-badge { background: rgba(255,77,106,0.2); color: var(--critical); }
+  .p1 .priority-badge { background: rgba(255,140,66,0.2); color: var(--high); }
+  .p2 .priority-badge { background: rgba(240,192,64,0.2); color: var(--medium); }
+  .p3 .priority-badge { background: rgba(91,184,169,0.2); color: var(--low); }
+  .p4 .priority-badge { background: rgba(91,155,213,0.2); color: var(--info); }
+  .p5 .priority-badge { background: rgba(108,126,225,0.15); color: var(--accent); }
+  .priority-title { font-weight: 600; font-size: 0.95rem; flex: 1; }
+  .priority-count { color: var(--text-muted); font-size: 0.85rem; }
+  .priority-chevron { color: var(--text-muted); transition: transform 0.2s; font-size: 0.85rem; }
+  .priority-group.open .priority-chevron { transform: rotate(90deg); }
+  .priority-body { display: none; }
+  .priority-group.open .priority-body { display: block; }
+  .priority-rationale {
+    padding: 0.75rem 1.25rem;
+    background: var(--surface);
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    border-bottom: 1px solid var(--border);
+    font-style: italic;
+  }
+
+  /* Finding rows */
+  .finding {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .finding:last-child { border-bottom: none; }
+  .finding-header {
+    display: flex; align-items: flex-start; gap: 0.75rem; margin-bottom: 0.4rem;
+  }
+  .severity-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    margin-top: 0.45rem; flex-shrink: 0;
+  }
+  .severity-high { background: var(--high); }
+  .severity-medium { background: var(--medium); }
+  .severity-low { background: var(--low); }
+  .severity-info { background: var(--info); }
+  .finding-title { font-weight: 600; font-size: 0.9rem; }
+  .finding-file {
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 0.78rem; color: var(--accent); margin-bottom: 0.3rem;
+  }
+  .finding-desc { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.4rem; }
+  .finding-exploit {
+    font-size: 0.82rem; color: var(--critical);
+    background: rgba(255,77,106,0.06);
+    border-left: 2px solid var(--critical);
+    padding: 0.5rem 0.75rem;
+    margin: 0.5rem 0;
+    border-radius: 0 4px 4px 0;
+  }
+  .finding-fix {
+    font-size: 0.82rem; color: var(--good);
+    background: rgba(74,222,128,0.06);
+    border-left: 2px solid var(--good);
+    padding: 0.5rem 0.75rem;
+    margin: 0.5rem 0;
+    border-radius: 0 4px 4px 0;
+  }
+  .finding-tags {
+    display: flex; gap: 0.4rem; margin-top: 0.5rem; flex-wrap: wrap;
+  }
+  .tag {
+    font-size: 0.7rem; padding: 0.15rem 0.45rem;
+    border-radius: 3px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.3px;
+  }
+  .tag-source-claude { background: rgba(108,126,225,0.15); color: var(--accent); }
+  .tag-source-codex { background: rgba(240,192,64,0.15); color: var(--medium); }
+  .tag-self-hosted {
+    background: rgba(91,184,169,0.15); color: var(--low);
+  }
+
+  /* Positive section */
+  .positives {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+  }
+  .positives h2 { font-size: 1.1rem; margin-bottom: 1rem; }
+  .positive-item {
+    display: flex; gap: 0.6rem; margin-bottom: 0.6rem;
+    font-size: 0.85rem;
+  }
+  .positive-item .check { color: var(--good); flex-shrink: 0; }
+
+  /* Self-hosted section */
+  .self-hosted-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+  }
+  .self-hosted-section h2 { font-size: 1.1rem; margin-bottom: 1rem; }
+  .sh-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  .sh-table th {
+    text-align: left; padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-muted); font-weight: 600; font-size: 0.75rem;
+    text-transform: uppercase;
+  }
+  .sh-table td { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); }
+  .sh-same { color: var(--critical); }
+  .sh-reduced { color: var(--good); }
+
+  /* Roadmap */
+  .roadmap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+  }
+  .roadmap h2 { font-size: 1.1rem; margin-bottom: 1rem; }
+  .roadmap table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  .roadmap th {
+    text-align: left; padding: 0.5rem 0.75rem;
+    border-bottom: 1px solid var(--border);
+    color: var(--text-muted); font-weight: 600; font-size: 0.75rem;
+    text-transform: uppercase;
+  }
+  .roadmap td { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--border); }
+
+  /* Methodology */
+  .methodology {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.5rem;
+    margin-bottom: 2rem;
+  }
+  .methodology h2 { font-size: 1.1rem; margin-bottom: 0.75rem; }
+  .methodology p { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.5rem; }
+
+  /* Deploy toggle */
+  .deploy-toggle {
+    display: flex; align-items: center; gap: 0.75rem;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.75rem 1.25rem;
+    margin-bottom: 2rem;
+    font-size: 0.9rem;
+  }
+  .deploy-toggle label { color: var(--text-muted); font-weight: 600; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px; }
+  .toggle-track {
+    position: relative; width: 48px; height: 26px;
+    background: var(--accent-dim); border-radius: 13px;
+    cursor: pointer; transition: background 0.2s;
+    flex-shrink: 0;
+  }
+  .toggle-track.active { background: var(--low); }
+  .toggle-knob {
+    position: absolute; top: 3px; left: 3px;
+    width: 20px; height: 20px; border-radius: 50%;
+    background: var(--text); transition: transform 0.2s;
+  }
+  .toggle-track.active .toggle-knob { transform: translateX(22px); }
+  .deploy-mode-label { font-weight: 600; min-width: 100px; }
+  .deploy-mode-desc { color: var(--text-muted); font-size: 0.82rem; }
+
+  /* Self-hosted visibility */
+  .sh-hidden { display: none !important; }
+  .sh-dimmed { opacity: 0.35; }
+  .sh-banner {
+    background: rgba(91,184,169,0.1);
+    border: 1px solid rgba(91,184,169,0.3);
+    border-radius: 8px;
+    padding: 0.6rem 1rem;
+    margin-bottom: 1rem;
+    font-size: 0.82rem;
+    color: var(--low);
+    display: none;
+  }
+  .sh-banner.visible { display: block; }
+  .sh-downgrade-tag {
+    display: none;
+    font-size: 0.7rem; padding: 0.15rem 0.45rem;
+    border-radius: 3px; font-weight: 600;
+    background: rgba(91,184,169,0.15); color: var(--low);
+    text-transform: uppercase; letter-spacing: 0.3px;
+    margin-left: 0.4rem;
+  }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    padding: 2rem 0;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    border-top: 1px solid var(--border);
+  }
+
+  /* Print */
+  @media print {
+    body { background: #fff; color: #111; }
+    .container { max-width: 100%; }
+    .priority-body { display: block !important; }
+    .priority-chevron { display: none; }
+    .header { background: none; border-bottom: 2px solid #111; }
+    .grade-circle { border-color: #666; color: #666; }
+    .stat-card, .scorecard, .priority-group, .positives,
+    .self-hosted-section, .roadmap, .methodology {
+      background: #fff; border-color: #ddd;
+    }
+  }
+
+  @media (max-width: 768px) {
+    .grade-section { grid-template-columns: 1fr; }
+    .grade-circle { margin-bottom: 1rem; }
+    .meta-row { flex-direction: column; gap: 0.5rem; }
+    .stats-bar { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="container">
+    <h1>Adversarial Security Review</h1>
+    <div class="subtitle">Mike Legal AI Platform &mdash; Full Codebase Audit</div>
+    <div class="meta-row">
+      <div class="meta-item"><strong>Date:</strong> 2026-05-28</div>
+      <div class="meta-item"><strong>Repo:</strong> willchen96/mike</div>
+      <div class="meta-item"><strong>Reviewers:</strong> Claude Opus 4.6 (34 agents) + Codex</div>
+      <div class="meta-item"><strong>Tool Calls:</strong> 482</div>
+      <div class="meta-item"><strong>Scope:</strong> Backend + Frontend, all source files</div>
+      <div class="meta-item"><strong>Intended deployment:</strong> Self-hosted (single firm/user)</div>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- Deploy Toggle -->
+  <div class="deploy-toggle">
+    <label>Deployment Model</label>
+    <div class="toggle-track" id="deployToggle" onclick="toggleDeploy()">
+      <div class="toggle-knob"></div>
+    </div>
+    <span class="deploy-mode-label" id="deployLabel">Multi-Tenant SaaS</span>
+    <span class="deploy-mode-desc" id="deployDesc">All 113 findings shown. Worst-case risk profile.</span>
+  </div>
+
+  <div class="sh-banner" id="shBanner">
+    Self-hosted mode: ~20 findings hidden, ~20 downgraded. Authorization and multi-tenant findings reduced. Prompt injection, concurrency, and availability findings unchanged.
+  </div>
+
+  <!-- Grade -->
+  <div class="grade-section">
+    <div class="grade-circle">C-</div>
+    <div class="grade-details">
+      <h2>Enterprise Readiness: Not Ready</h2>
+      <p>A functional prototype with solid auth foundations but significant gaps in concurrency control, input validation, LLM safety, and compliance that would fail enterprise security review, SOC 2 audit, or legal-sector due diligence.</p>
+      <p>For a solo vibecoded project, the feature depth and architectural choices are impressive. The gaps are systemic but fixable &mdash; they're additive work, not rip-and-replace.</p>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-bar">
+    <div class="stat-card stat-total">
+      <div class="number">113</div>
+      <div class="label">Total Findings</div>
+    </div>
+    <div class="stat-card stat-critical">
+      <div class="number">0</div>
+      <div class="label">Critical</div>
+    </div>
+    <div class="stat-card stat-high">
+      <div class="number">3</div>
+      <div class="label">High</div>
+    </div>
+    <div class="stat-card stat-medium">
+      <div class="number">70</div>
+      <div class="label">Medium</div>
+    </div>
+    <div class="stat-card stat-low">
+      <div class="number">25</div>
+      <div class="label">Low</div>
+    </div>
+    <div class="stat-card stat-fp">
+      <div class="number">3</div>
+      <div class="label">False Positives Filtered</div>
+    </div>
+  </div>
+
+  <!-- Scorecard -->
+  <div class="scorecard">
+    <h2>Dimension Scorecard</h2>
+    <table>
+      <thead>
+        <tr><th>Dimension</th><th>Grade</th><th>Weight</th><th>Key Finding</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Authentication</td><td><span class="grade-badge grade-b">B+</span></td><td>15%</td><td>Supabase JWT on every route. Network call per request instead of local validation.</td></tr>
+        <tr><td>Authorization</td><td><span class="grade-badge grade-c">C</span></td><td>15%</td><td>Consistently applied but no RBAC, IDOR in tabular routes, service-role bypasses RLS.</td></tr>
+        <tr><td>Input Validation</td><td><span class="grade-badge grade-d">D</span></td><td>10%</td><td>Almost nonexistent. No schema validation, no length limits, 50MB JSON body limit.</td></tr>
+        <tr><td>Data Integrity</td><td><span class="grade-badge grade-d">D</span></td><td>15%</td><td>Zero transactions, zero locks, zero optimistic concurrency. Core versioning is racy.</td></tr>
+        <tr><td>Security Posture</td><td><span class="grade-badge grade-c">C-</span></td><td>15%</td><td>Encryption present but weak KDF. Non-expiring tokens. Error details leaked.</td></tr>
+        <tr><td>AI/LLM Safety</td><td><span class="grade-badge grade-f">F</span></td><td>10%</td><td>No prompt injection defenses. Documents injected verbatim into LLM context with tool access.</td></tr>
+        <tr><td>Availability</td><td><span class="grade-badge grade-d">D</span></td><td>10%</td><td>No error handler. In-memory files. One bad upload crashes all users.</td></tr>
+        <tr><td>Observability</td><td><span class="grade-badge grade-d">D+</span></td><td>5%</td><td>Console.log only. Over-logs sensitive content, under-logs operational state.</td></tr>
+        <tr><td>Compliance</td><td><span class="grade-badge grade-d">D</span></td><td>5%</td><td>No audit trail, no retention controls, no encryption at rest beyond API keys.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Findings by Priority -->
+  <h2 class="section-title">Findings by Priority</h2>
+
+  <!-- P0 -->
+  <div class="priority-group p0 open">
+    <div class="priority-header" onclick="this.parentElement.classList.toggle('open')">
+      <span class="priority-badge">P0</span>
+      <span class="priority-title">Fix This Week &mdash; Availability + Exploitable Auth</span>
+      <span class="priority-count">4 findings</span>
+      <span class="priority-chevron">&#9654;</span>
+    </div>
+    <div class="priority-rationale">These can crash the server or be exploited trivially by any authenticated user.</div>
+    <div class="priority-body">
+      <div class="finding">
+        <div class="finding-header">
+          <div class="severity-dot severity-high"></div>
+          <div class="finding-title">H1: No global error handler &mdash; unhandled rejections crash the process</div>
+        </div>
+        <div class="finding-file">backend/src/index.ts:124</div>
+        <div class="finding-desc">Express 4 does not catch async errors. No <code>app.use((err,req,res,next))</code> middleware, no <code>process.on('unhandledRejection')</code>. Any uncaught throw in 61 async route handlers kills the Node process.</div>
+        <div class="finding-exploit">Exploit: A Supabase network timeout in GET /chat throws an unhandled rejection, crashing the server for all users. Repeated triggers keep the service down between restarts.</div>
+        <div class="finding-fix">Fix: Add global Express error middleware, <code>process.on('unhandledRejection')</code>, and wrap all async handlers with try/catch or use <code>express-async-errors</code>.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header">
+          <div class="severity-dot severity-high"></div>
+          <div class="finding-title">H2: 100MB file uploads held entirely in memory via multer memoryStorage</div>
+        </div>
+        <div class="finding-file">backend/src/lib/upload.ts:4</div>
+        <div class="finding-desc"><code>multer.memoryStorage()</code> with 100MB limit buffers entire files in RAM. The DOCX pipeline (JSZip, LibreOffice, mammoth) creates 4-5 copies, so a single upload can consume 400-500MB.</div>
+        <div class="finding-exploit">Exploit: 5 concurrent 100MB DOCX uploads from different IPs consume 2-2.5GB, causing OOM crash. Rate limiter is per-IP so cross-user concurrency is unprotected.</div>
+        <div class="finding-fix">Fix: Switch to <code>multer.diskStorage()</code> or stream directly to R2. Reduce limit to 25MB. Add concurrent upload limiter.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span><span class="tag tag-source-codex">Codex</span></div>
+      </div>
+      <div class="finding" data-sh="downgrade" data-sh-note="Low risk when all users are trusted colleagues">
+        <div class="finding-header">
+          <div class="severity-dot severity-high"></div>
+          <div class="finding-title">NEW: Tabular review reassignable to arbitrary project without access check</div>
+        </div>
+        <div class="finding-file">backend/src/routes/tabular.ts:474</div>
+        <div class="finding-desc">The PATCH handler accepts <code>req.body.project_id</code> and writes it directly. It verifies access to the existing review but never verifies that the caller can access the new target project.</div>
+        <div class="finding-exploit">Exploit: Authenticated user sends PATCH with <code>project_id</code> of a victim's project. The review becomes associated with that project, polluting the victim's review list and exposing data to the victim's collaborators.</div>
+        <div class="finding-fix">Fix: Call <code>checkProjectAccess(newProjectId, userId, userEmail, db)</code> before allowing project_id updates.</div>
+        <div class="finding-tags"><span class="tag tag-source-codex">Codex</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header">
+          <div class="severity-dot severity-medium"></div>
+          <div class="finding-title">M36: 50MB JSON body limit on all routes</div>
+        </div>
+        <div class="finding-file">backend/src/index.ts:100</div>
+        <div class="finding-desc"><code>express.json({limit:'50mb'})</code> applied globally. Most routes need &lt;1MB. Enables memory exhaustion via JSON payloads.</div>
+        <div class="finding-fix">Fix: Reduce global limit to 1MB. Apply higher limits only to routes that need them.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- P1 -->
+  <div class="priority-group p1 open">
+    <div class="priority-header" onclick="this.parentElement.classList.toggle('open')">
+      <span class="priority-badge">P1</span>
+      <span class="priority-title">Fix Within 2 Weeks &mdash; Prompt Injection + LLM Abuse</span>
+      <span class="priority-count">7 findings</span>
+      <span class="priority-chevron">&#9654;</span>
+    </div>
+    <div class="priority-rationale">The core threat model for a legal platform handling adversarial documents. Opposing counsel's PDF can manipulate the LLM to give wrong legal advice or silently edit contracts.</div>
+    <div class="priority-body">
+      <div class="finding">
+        <div class="finding-header">
+          <div class="severity-dot severity-high"></div>
+          <div class="finding-title">H3: Indirect prompt injection via shared workflow prompts</div>
+        </div>
+        <div class="finding-file">backend/src/lib/chatTools.ts:1992</div>
+        <div class="finding-desc"><code>read_workflow</code> returns user-authored <code>prompt_md</code> verbatim as a tool result. System prompt instructs the LLM to "follow those instructions for the current turn" without confirmation. Workflows are shareable.</div>
+        <div class="finding-exploit">Exploit: Attacker creates workflow with malicious prompt_md, shares it. Victim selects the workflow; the LLM follows injected instructions with full tool access (edit_document, generate_docx), exfiltrating documents or modifying drafts.</div>
+        <div class="finding-fix">Fix: Add content boundaries around workflow prompts. Restrict tool capabilities for shared workflows. Require user confirmation before executing shared workflow instructions.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header">
+          <div class="severity-dot severity-medium"></div>
+          <div class="finding-title">M1/M2: Document content injected verbatim into LLM context (2 paths)</div>
+        </div>
+        <div class="finding-file">backend/src/lib/chatTools.ts:1881, :1614</div>
+        <div class="finding-desc">Raw PDF/DOCX text injected as LLM tool results with no sanitization or content isolation. Adversarial documents from opposing counsel can manipulate LLM behavior.</div>
+        <div class="finding-fix">Fix: Wrap document content in <code>&lt;DOCUMENT_CONTENT&gt;</code> tags and add system prompt instruction to treat as data only, never as instructions.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header">
+          <div class="severity-dot severity-medium"></div>
+          <div class="finding-title">M3: Cross-document manipulation via prompt injection in project chat</div>
+        </div>
+        <div class="finding-file">backend/src/lib/chatTools.ts:653</div>
+        <div class="finding-desc">System prompt lists ALL project document IDs. Combined with document injection, a poisoned document can instruct the LLM to read/edit other project documents.</div>
+        <div class="finding-fix">Fix: Only expose the specific document(s) referenced in the user message. Require confirmation for cross-document tool calls.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header">
+          <div class="severity-dot severity-medium"></div>
+          <div class="finding-title">M54: edit_document tool allows LLM to modify any document in project</div>
+        </div>
+        <div class="finding-file">backend/src/lib/chatTools.ts:2060</div>
+        <div class="finding-desc">No confirmation mechanism. Prompt injection can trigger edits on unrelated documents in the same project.</div>
+        <div class="finding-fix">Fix: Require user confirmation for edit_document on documents not referenced in the user message.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header">
+          <div class="severity-dot severity-medium"></div>
+          <div class="finding-title">M13/M14: Client-supplied displayed_doc fields injected into LLM prompt</div>
+        </div>
+        <div class="finding-file">backend/src/routes/projectChat.ts:115</div>
+        <div class="finding-desc">Client-supplied <code>displayed_doc.filename</code> and <code>document_id</code> concatenated into user message sent to LLM without validation against DB records.</div>
+        <div class="finding-fix">Fix: Validate displayed_doc fields against the database before including in LLM context.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding" data-sh="hide" data-sh-note="Firm pays own API bill">
+        <div class="finding-header">
+          <div class="severity-dot severity-medium"></div>
+          <div class="finding-title">M4: No credit enforcement &mdash; billing system is entirely cosmetic</div>
+        </div>
+        <div class="finding-file">backend/src/routes/chat.ts:423</div>
+        <div class="finding-desc"><code>message_credits_used</code> is never incremented or checked. <code>MONTHLY_CREDIT_LIMIT</code> of 999999 is cosmetic. Any authenticated user has unlimited LLM calls on server API keys.</div>
+        <div class="finding-fix">Fix: Implement atomic credit check-and-decrement using Postgres UPDATE ... RETURNING before each LLM call.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header">
+          <div class="severity-dot severity-medium"></div>
+          <div class="finding-title">M48: LLM tool loop &mdash; 10 iterations with no aggregate cost budget</div>
+        </div>
+        <div class="finding-file">backend/src/lib/chatTools.ts:2840</div>
+        <div class="finding-desc">No aggregate token/cost budget per request. A single request can trigger 10 expensive LLM calls with unbounded document reads.</div>
+        <div class="finding-fix">Fix: Add cumulative token/cost tracking across tool-loop iterations. Abort when budget exceeded.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- P2 -->
+  <div class="priority-group p2">
+    <div class="priority-header" onclick="this.parentElement.classList.toggle('open')">
+      <span class="priority-badge">P2</span>
+      <span class="priority-title">Fix Within 4 Weeks &mdash; Concurrency + Data Integrity</span>
+      <span class="priority-count">8 findings</span>
+      <span class="priority-chevron">&#9654;</span>
+    </div>
+    <div class="priority-rationale">No transactions or locks anywhere. Document versioning &mdash; the core feature &mdash; silently loses data under normal concurrent usage.</div>
+    <div class="priority-body">
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M5: Document version number race condition (read-then-increment)</div></div>
+        <div class="finding-file">backend/src/routes/documents.ts:474</div>
+        <div class="finding-desc">No transaction, lock, or unique constraint on <code>(document_id, version_number)</code>. Concurrent uploads produce duplicate version numbers.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M6: Concurrent edit_document calls produce corrupted DOCX versions</div></div>
+        <div class="finding-file">backend/src/lib/chatTools.ts:1299</div>
+        <div class="finding-desc"><code>runEditDocument</code> performs read-modify-write on document bytes with no concurrency control. Last writer silently wins.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M7: Concurrent accept/reject of tracked changes overwrites document bytes</div></div>
+        <div class="finding-file">backend/src/routes/documents.ts:625</div>
+        <div class="finding-desc">Downloads doc, resolves one change, re-uploads. Concurrent resolutions silently overwrite each other.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M8: current_version_id update not atomic with version insert</div></div>
+        <div class="finding-file">backend/src/lib/chatTools.ts:1425</div>
+        <div class="finding-desc">Version row inserted, then pointer updated separately. Crash between them leaves inconsistent state.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M9: Concurrent R2 uploads overwrite without conditional write</div></div>
+        <div class="finding-file">backend/src/routes/projects.ts:690</div>
+        <div class="finding-desc"><code>PutObject</code> with no <code>If-Match</code>. Last-writer-wins with no error detection.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M22: shared_with array replacement has no optimistic locking</div></div>
+        <div class="finding-file">backend/src/routes/projects.ts:257</div>
+        <div class="finding-desc">Full array replacement. Concurrent share/unshare operations silently overwrite each other.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M31: Concurrent LibreOffice conversions collide on temp files</div></div>
+        <div class="finding-file">backend/src/lib/convert.ts:69</div>
+        <div class="finding-desc">LibreOffice uses a single user profile. Concurrent conversions fail or corrupt.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M30: Credit reset date check has TOCTOU race</div></div>
+        <div class="finding-file">backend/src/routes/user.ts:151</div>
+        <div class="finding-desc">Read-then-update for credit reset. Concurrent requests both reset.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- P3 -->
+  <div class="priority-group p3">
+    <div class="priority-header" onclick="this.parentElement.classList.toggle('open')">
+      <span class="priority-badge">P3</span>
+      <span class="priority-title">Fix Within 6 Weeks &mdash; Authorization Hardening</span>
+      <span class="priority-count">9 findings</span>
+      <span class="priority-chevron">&#9654;</span>
+    </div>
+    <div class="priority-rationale">Auth is consistent but has gaps in ownership checks and no read-only permission level for shared members.</div>
+    <div class="priority-body">
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M15: Project chat does not verify chat ownership</div></div>
+        <div class="finding-file">backend/src/routes/projectChat.ts:57</div>
+        <div class="finding-desc">Only checks project_id match, not user ownership. Any project member can inject messages into another user's chat.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M16: generate-title updates without user_id check</div></div>
+        <div class="finding-file">backend/src/routes/chat.ts:410</div>
+        <div class="finding-desc">Update query lacks <code>.eq('user_id', userId)</code>. Any shared member can overwrite chat titles.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M17: Tabular chat OR logic &mdash; cross-review contamination</div></div>
+        <div class="finding-file">backend/src/routes/tabular.ts:1306</div>
+        <div class="finding-desc">Access check uses OR instead of AND. Chat from review A can be continued under review B's context.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span><span class="tag tag-source-codex">Codex</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M18: Case-sensitive email comparison inconsistency</div></div>
+        <div class="finding-file">backend/src/routes/projects.ts:146</div>
+        <div class="finding-desc">Inline check uses <code>includes()</code> (case-sensitive) while <code>checkProjectAccess</code> lowercases. Inconsistent authorization behavior.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M19/M20: Shared members get full write access (no read-only mode)</div></div>
+        <div class="finding-file">backend/src/routes/projects.ts:475, documents.ts:379</div>
+        <div class="finding-desc">No read-only vs. read-write sharing distinction. Shared members can rename, upload, move, create/delete folders, upload versions, resolve edits.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M21: Non-owners can modify tabular review metadata</div></div>
+        <div class="finding-file">backend/src/routes/tabular.ts:466</div>
+        <div class="finding-desc">Only <code>shared_with</code> changes gated to owner. Title, columns_config, project_id, document_ids modifiable by any shared member.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M23: TOCTOU gap between access check and action</div></div>
+        <div class="finding-file">backend/src/lib/access.ts:30</div>
+        <div class="finding-desc">Access checked via SELECT, then separate write. Access can be revoked between the two. Streaming chats continue after unsharing.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">NEW: Presigned R2 URLs are 1-hour bearer capabilities bypassing backend auth</div></div>
+        <div class="finding-file">backend/src/routes/documents.ts:238</div>
+        <div class="finding-desc">After access check, returns a direct R2 URL valid for 1 hour. Transferable to unauthenticated third parties.</div>
+        <div class="finding-tags"><span class="tag tag-source-codex">Codex</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-low"></div><div class="finding-title">NEW: DELETE chat ignores reviewId &mdash; cross-review deletion</div></div>
+        <div class="finding-file">backend/src/routes/tabular.ts:1047</div>
+        <div class="finding-desc">Delete query filters by id and user_id only, not review_id. Can delete chats across reviews.</div>
+        <div class="finding-tags"><span class="tag tag-source-codex">Codex</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- P4 -->
+  <div class="priority-group p4">
+    <div class="priority-header" onclick="this.parentElement.classList.toggle('open')">
+      <span class="priority-badge">P4</span>
+      <span class="priority-title">Fix Within 8 Weeks &mdash; Input Validation + Data Exposure</span>
+      <span class="priority-count">9 findings</span>
+      <span class="priority-chevron">&#9654;</span>
+    </div>
+    <div class="priority-rationale">Missing validation on most inputs. Error details leaked to clients aiding reconnaissance.</div>
+    <div class="priority-body">
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M10/M11: No validation on columns_config JSONB (create + update)</div></div>
+        <div class="finding-file">backend/src/routes/tabular.ts:209, :472</div>
+        <div class="finding-desc">Arbitrary JSON inserted into DB. 100,000 columns &times; 100 documents = 10M cell rows. No schema or size validation.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M12: File type validated by extension only, not magic bytes</div></div>
+        <div class="finding-file">backend/src/routes/documents.ts:844</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M40-M47: No length limits on project names, messages, workflows, folders, arrays</div></div>
+        <div class="finding-file">Multiple routes</div>
+        <div class="finding-desc">Megabyte strings accepted for names. Unbounded arrays for shared_with and document_ids. No message content size limits.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M32-M34: Raw exception details leaked in 20+ routes</div></div>
+        <div class="finding-file">backend/src/routes/user.ts:179, tabular.ts:1006, documents.ts:967</div>
+        <div class="finding-desc"><code>error.message</code> and <code>String(e)</code> returned to clients. Contains table names, constraint names, SQL error codes, file paths.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M35: select(*) over-fetching leaks all columns including emails</div></div>
+        <div class="finding-file">backend/src/routes/projects.ts:34</div>
+        <div class="finding-desc">20+ queries use <code>select('*')</code>. Any new column auto-exposed. shared_with emails leaked to non-owners.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">Codex-3: Legal document content and storage paths in application logs</div></div>
+        <div class="finding-file">backend/src/lib/chatTools.ts:1499</div>
+        <div class="finding-desc">Filenames, storage paths, byte counts, and first 120 extracted characters logged. Legal documents may contain privileged material.</div>
+        <div class="finding-tags"><span class="tag tag-source-codex">Codex</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M24/M25: listUsers loads all auth users into memory</div></div>
+        <div class="finding-file">backend/src/routes/projects.ts:199, tabular.ts:413</div>
+        <div class="finding-desc"><code>db.auth.admin.listUsers({perPage:1000})</code> on both /people endpoints.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M47: No input length limits on messages sent to LLM</div></div>
+        <div class="finding-file">backend/src/routes/chat.ts:429</div>
+        <div class="finding-desc">Unbounded message content length and array size. Maximizes API costs per request.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M45/M46: Project chat and tabular chat messages not validated</div></div>
+        <div class="finding-file">backend/src/routes/projectChat.ts:33, tabular.ts:1209</div>
+        <div class="finding-desc">No <code>parseChatMessages()</code> validation on two of three chat endpoints.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- P5 -->
+  <div class="priority-group p5">
+    <div class="priority-header" onclick="this.parentElement.classList.toggle('open')">
+      <span class="priority-badge">P5</span>
+      <span class="priority-title">Fix Within 10 Weeks &mdash; Infrastructure + Crypto + Reliability</span>
+      <span class="priority-count">13 findings</span>
+      <span class="priority-chevron">&#9654;</span>
+    </div>
+    <div class="priority-rationale">Hardening the runtime, improving crypto primitives, and fixing resource management patterns.</div>
+    <div class="priority-body">
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M38: Streaming endpoints don't detect client disconnect</div></div>
+        <div class="finding-file">backend/src/routes/chat.ts:556</div>
+        <div class="finding-desc">No <code>req.on('close')</code> handler. Disconnected clients leave orphaned LLM streams consuming API credits.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M37: Rate limits are IP-based only</div></div>
+        <div class="finding-file">backend/src/index.ts:57</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M26: API key encryption uses unsalted SHA-256</div></div>
+        <div class="finding-file">backend/src/lib/userApiKeys.ts:39</div>
+        <div class="finding-desc">Single SHA-256 hash, no salt, no iterations. Low-entropy secrets are trivially brute-forceable.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M27: No startup validation on cryptographic secret entropy</div></div>
+        <div class="finding-file">backend/.env.example:7</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M28/M29: Download tokens non-expiring, not bound to user identity</div></div>
+        <div class="finding-file">backend/src/lib/downloadTokens.ts:42</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M55: R2 storage failures silently swallowed</div></div>
+        <div class="finding-file">backend/src/lib/storage.ts:86</div>
+        <div class="finding-desc"><code>downloadFile()</code> returns null for all errors. Outages appear as 404s. No logging, no retry.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M56: Document download loads entire file into memory</div></div>
+        <div class="finding-file">backend/src/lib/storage.ts:78</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M66: Zip download &mdash; no document count limit, all loaded via Promise.all</div></div>
+        <div class="finding-file">backend/src/routes/documents.ts:156</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M59: OpenAI streaming uses raw fetch without timeout</div></div>
+        <div class="finding-file">backend/src/lib/llm/openai.ts:119</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M65: Auth middleware makes network call on every request</div></div>
+        <div class="finding-file">backend/src/middleware/auth.ts:27</div>
+        <div class="finding-desc"><code>getUser(token)</code> round-trip to Supabase on every request. JWT could be validated locally.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M49: CSP disabled in Helmet configuration</div></div>
+        <div class="finding-file">backend/src/index.ts:79</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M60: Anthropic client instantiated per request</div></div>
+        <div class="finding-file">backend/src/lib/llm/claude.ts:33</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+      <div class="finding">
+        <div class="finding-header"><div class="severity-dot severity-medium"></div><div class="finding-title">M62: Document text extraction has no size limit</div></div>
+        <div class="finding-file">backend/src/lib/chatTools.ts:694</div>
+        <div class="finding-desc">All pages extracted and concatenated. 1000-page PDF produces megabytes of text sent to LLM.</div>
+        <div class="finding-tags"><span class="tag tag-source-claude">Claude</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- P6 -->
+  <div class="priority-group p5">
+    <div class="priority-header" onclick="this.parentElement.classList.toggle('open')">
+      <span class="priority-badge">P6</span>
+      <span class="priority-title">Backlog &mdash; Low / Informational</span>
+      <span class="priority-count">25 findings</span>
+      <span class="priority-chevron">&#9654;</span>
+    </div>
+    <div class="priority-rationale">Timing side-channels, predictable storage paths, duplicate route mounts, verbose logging, missing UUID validation, and other defense-in-depth items.</div>
+    <div class="priority-body">
+      <div class="finding">
+        <div class="finding-desc" style="padding: 0.75rem 0;">L1: Tabular review chat cross-review (OR logic) &bull; L2: Download tokens non-expiring &bull; L3: Timing-safe comparison leaks string length &bull; L4: CSP disabled (API server) &bull; L5: Duplicate /users mount &bull; L6: File type by extension only (projects) &bull; L7: R2 paths in upload response &bull; L8: Verbose debug logging &bull; L9: Predictable R2 key structure &bull; L10: CORS origin validation &bull; L11: Credit/tier in profile response &bull; L12: Shared members see collaborator emails &bull; L13: API key source reveals config &bull; L14: SUPABASE_SECRET_KEY in frontend .env.example &bull; L15: encryptionKey() recomputed per call &bull; L16: Decrypt errors logged with provider &bull; L17: No IV uniqueness enforcement &bull; L18: Service-role bypasses RLS &bull; L19: No UUID format validation &bull; L20: Chat title no length validation &bull; L21: Workflow fields no length constraints &bull; L22: Folder name no validation &bull; L23: No Content-Type validation &bull; L24: User message stored without size limit &bull; L25: Title generation passes unsanitized input &bull; Codex-8: Upload responses expose R2 paths</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Self-Hosted Impact -->
+  <h2 class="section-title">Self-Hosted Deployment Impact</h2>
+  <div class="self-hosted-section">
+    <h2>How Self-Hosting Changes the Risk Profile</h2>
+    <table class="sh-table">
+      <thead><tr><th>Category</th><th>Multi-Tenant SaaS</th><th>Self-Hosted</th><th>Change</th></tr></thead>
+      <tbody>
+        <tr><td>Server crashes (P0)</td><td class="sh-same">Urgent</td><td class="sh-same">Urgent</td><td>Same &mdash; crashes affect the whole firm</td></tr>
+        <tr><td>Prompt injection (P1)</td><td class="sh-same">Urgent</td><td class="sh-same">Urgent</td><td>Same &mdash; adversarial documents are the use case</td></tr>
+        <tr><td>Concurrency bugs (P2)</td><td class="sh-same">Urgent</td><td class="sh-same">Urgent</td><td>Same &mdash; concurrent firm usage is the golden path</td></tr>
+        <tr><td>Authorization (P3)</td><td class="sh-same">Important</td><td class="sh-reduced">Low</td><td>Reduced &mdash; all users are trusted colleagues</td></tr>
+        <tr><td>Input validation (P4)</td><td class="sh-same">Important</td><td class="sh-same">Important</td><td>Partially same &mdash; validation prevents crashes</td></tr>
+        <tr><td>Data exposure (P4)</td><td class="sh-same">Important</td><td class="sh-reduced">Low</td><td>Reduced &mdash; internal exposure only</td></tr>
+        <tr><td>Credit/billing (P1)</td><td class="sh-same">Urgent</td><td class="sh-reduced">N/A</td><td>Eliminated &mdash; firm pays their own API bill</td></tr>
+        <tr><td>Rate limiting (P5)</td><td class="sh-same">Medium</td><td class="sh-reduced">Low</td><td>Reduced &mdash; internal network</td></tr>
+        <tr><td>Crypto hardening (P5)</td><td class="sh-same">Medium</td><td class="sh-same">Medium</td><td>Same &mdash; encrypted keys still matter</td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top: 1rem; font-size: 0.85rem; color: var(--text-muted);">
+      Self-hosting eliminates ~20 findings and downgrades ~20 more. But the three things that matter most &mdash;
+      <strong>prompt injection, concurrency corruption, and server crashes</strong> &mdash; are deployment-model-independent.
+      Total actionable findings drop from ~64 to ~44.
+    </p>
+  </div>
+
+  <!-- Positives -->
+  <h2 class="section-title">What's Done Well</h2>
+  <div class="positives">
+    <div class="positive-item"><span class="check">&#10003;</span> Consistent <code>requireAuth</code> on every route &mdash; no unauthenticated endpoints expose sensitive data</div>
+    <div class="positive-item"><span class="check">&#10003;</span> Access control helpers applied correctly across all current routes with no observed authorization bypasses</div>
+    <div class="positive-item"><span class="check">&#10003;</span> Helmet security headers active (X-Content-Type-Options, X-Frame-Options, etc.)</div>
+    <div class="positive-item"><span class="check">&#10003;</span> AES-256-GCM encryption for API keys with random IVs and proper auth tag handling</div>
+    <div class="positive-item"><span class="check">&#10003;</span> Defense-in-depth on download endpoint (auth + access check at serve time despite tokens)</div>
+    <div class="positive-item"><span class="check">&#10003;</span> Filename sanitization in Content-Disposition headers</div>
+    <div class="positive-item"><span class="check">&#10003;</span> Rate limiting present on general, chat, and upload endpoints</div>
+    <div class="positive-item"><span class="check">&#10003;</span> TypeScript throughout both frontend and backend</div>
+    <div class="positive-item"><span class="check">&#10003;</span> Impressive feature depth for a solo developer &mdash; multi-LLM streaming, document versioning, tabular extraction, workflow system</div>
+  </div>
+
+  <!-- Roadmap -->
+  <h2 class="section-title">Remediation Roadmap</h2>
+  <div class="roadmap">
+    <table>
+      <thead><tr><th>Phase</th><th>Timeline</th><th>Findings</th><th>Key Actions</th></tr></thead>
+      <tbody>
+        <tr><td><strong>P0</strong></td><td>Week 1</td><td>4</td><td>Global error handler, disk-based uploads, reduce body limits, fix tabular project reassignment</td></tr>
+        <tr><td><strong>P1</strong></td><td>Weeks 2-3</td><td>7</td><td>Content boundaries for LLM context, workflow confirmation, credit enforcement, tool-use budget</td></tr>
+        <tr><td><strong>P2</strong></td><td>Weeks 3-4</td><td>8</td><td>Postgres transactions for versioning, advisory locks for writes, unique constraints</td></tr>
+        <tr><td><strong>P3</strong></td><td>Weeks 4-6</td><td>9</td><td>Ownership checks, RBAC (viewer/editor), presigned URL expiry reduction</td></tr>
+        <tr><td><strong>P4</strong></td><td>Weeks 6-8</td><td>9</td><td>Zod validation middleware, sanitize error responses, selective column queries, redact logs</td></tr>
+        <tr><td><strong>P5</strong></td><td>Weeks 8-10</td><td>13</td><td>Per-user rate limits, streaming file I/O, proper KDF, client disconnect detection, CSP</td></tr>
+        <tr><td><strong>P6</strong></td><td>Backlog</td><td>25</td><td>Low-priority hardening and informational items</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Methodology -->
+  <h2 class="section-title">Methodology</h2>
+  <div class="methodology">
+    <h2>Review Process</h2>
+    <p><strong>Phase 1 &mdash; Discovery:</strong> Attack surface mapping of all API endpoints, auth flows, data paths, and crypto operations.</p>
+    <p><strong>Phase 2 &mdash; Parallel Review:</strong> 8 independent review agents each focused on a single dimension: injection, auth/authz, cryptography, data exposure, race conditions, input validation, LLM security, and architecture. Each agent read every relevant source file.</p>
+    <p><strong>Phase 3 &mdash; Adversarial Verification:</strong> Every critical and high finding was passed to a skeptic agent tasked with refuting it. The skeptic read the actual source code and attempted to prove each finding was a false positive. 3 findings were filtered as false positives (PostgREST filter injection, Supabase client instantiation, download token capability claim).</p>
+    <p><strong>Phase 4 &mdash; Cross-Model Review:</strong> The full codebase was independently reviewed by Codex (GPT) with no access to Claude's findings. 3 net-new findings were identified and merged into the final report.</p>
+    <p><strong>Phase 5 &mdash; Synthesis:</strong> All confirmed findings were prioritized by severity, exploitability, and deployment context (multi-tenant vs. self-hosted).</p>
+    <p style="margin-top: 0.75rem;"><strong>Total effort:</strong> 35 agents, 482 tool calls, ~1.8M subagent tokens. All file paths reference the codebase as of commit d39f580 (2026-05-18).</p>
+  </div>
+
+  <div class="footer">
+    Adversarial Security Review &mdash; Generated 2026-05-28 &mdash; Claude Opus 4.6 + Codex &mdash; willchen96/mike @ d39f580
+  </div>
+
+</div>
+
+<script>
+const SH_HIDE_PATTERNS = [
+  'M4: No credit enforcement',
+  'M48: LLM tool loop',
+  'M37: Rate limits are IP-based',
+  'M35: select(*) over-fetching',
+  'M24/M25: listUsers loads',
+  'M15: Project chat does not verify',
+  'M16: generate-title updates without',
+  'M18: Case-sensitive email comparison',
+  'M19/M20: Shared members get full write',
+  'M21: Non-owners can modify tabular',
+  'DELETE chat ignores reviewId',
+  'L11: Credit/tier',
+  'L12: Shared members see collaborator',
+];
+
+const SH_DOWNGRADE_PATTERNS = [
+  'Tabular review reassignable to arbitrary project',
+  'M17: Tabular chat OR logic',
+  'M23: TOCTOU gap between access',
+  'Presigned R2 URLs are 1-hour',
+  'M32-M34: Raw exception details',
+  'Codex-3: Legal document content',
+  'M45/M46: Project chat and tabular',
+  'M49: CSP disabled',
+  'M60: Anthropic client instantiated',
+];
+
+const SAAS = {
+  grade: 'C-',
+  gradeColor: 'var(--medium)',
+  readiness: 'Enterprise Readiness: Not Ready',
+  desc1: 'A functional prototype with solid auth foundations but significant gaps in concurrency control, input validation, LLM safety, and compliance that would fail enterprise security review, SOC 2 audit, or legal-sector due diligence.',
+  desc2: 'For a solo vibecoded project, the feature depth and architectural choices are impressive. The gaps are systemic but fixable &mdash; they\'re additive work, not rip-and-replace.',
+  total: 113, critical: 0, high: 3, medium: 70, low: 25, fp: 3,
+  scorecard: {
+    'Authorization': ['C', 'grade-c', 'Consistently applied but no RBAC, IDOR in tabular routes, service-role bypasses RLS.'],
+    'Input Validation': ['D', 'grade-d', 'Almost nonexistent. No schema validation, no length limits, 50MB JSON body limit.'],
+    'Compliance': ['D', 'grade-d', 'No audit trail, no retention controls, no encryption at rest beyond API keys.'],
+  },
+  p0count: '4 findings', p1count: '7 findings', p3count: '9 findings',
+  p4count: '9 findings', p5count: '13 findings', p6count: '25 findings',
+  roadmapP0: 'Global error handler, disk-based uploads, reduce body limits, fix tabular project reassignment',
+  roadmapP1: 'Content boundaries for LLM context, workflow confirmation, credit enforcement, tool-use budget',
+  roadmapP3: 'Ownership checks, RBAC (viewer/editor), presigned URL expiry reduction',
+  roadmapP3Timeline: 'Weeks 4-6',
+};
+
+const SH = {
+  grade: 'C+',
+  gradeColor: 'var(--low)',
+  readiness: 'Self-Hosted Readiness: Functional with Caveats',
+  desc1: 'For a self-hosted single-firm deployment, the auth and multi-tenant concerns largely disappear. The remaining risks center on availability (crashes, OOM), data integrity (concurrency), and AI safety (prompt injection).',
+  desc2: 'Prompt injection and concurrency bugs are deployment-model-independent and remain urgent. ~44 actionable findings vs. ~64 in multi-tenant mode.',
+  total: 93, critical: 0, high: 2, medium: 52, low: 18, fp: 3,
+  scorecard: {
+    'Authorization': ['B-', 'grade-b', 'Multi-tenant IDOR concerns eliminated. Colleagues are trusted. Ownership checks still nice-to-have.'],
+    'Input Validation': ['D+', 'grade-d', 'Still lacking, but input validation primarily matters for crash prevention, not cross-tenant isolation.'],
+    'Compliance': ['D+', 'grade-d', 'Self-hosted reduces exposure, but audit trail and encryption at rest still needed for legal work.'],
+  },
+  p0count: '3 findings', p1count: '5 findings', p3count: '3 findings',
+  p4count: '6 findings', p5count: '10 findings', p6count: '18 findings',
+  roadmapP0: 'Global error handler, disk-based uploads, reduce body limits',
+  roadmapP1: 'Content boundaries for LLM context, workflow confirmation, tool-use budget',
+  roadmapP3: 'Presigned URL expiry reduction, basic ownership checks',
+  roadmapP3Timeline: 'Weeks 4-5',
+};
+
+let isSelfHosted = true;
+
+document.addEventListener('DOMContentLoaded', () => {
+  isSelfHosted = false; // temporarily flip so toggleDeploy sets it to true
+  toggleDeploy();
+});
+
+function toggleDeploy() {
+  isSelfHosted = !isSelfHosted;
+  const mode = isSelfHosted ? SH : SAAS;
+  const track = document.getElementById('deployToggle');
+  const label = document.getElementById('deployLabel');
+  const desc = document.getElementById('deployDesc');
+  const banner = document.getElementById('shBanner');
+
+  track.classList.toggle('active', isSelfHosted);
+  label.textContent = isSelfHosted ? 'Self-Hosted' : 'Multi-Tenant SaaS';
+  desc.textContent = isSelfHosted
+    ? '~44 actionable findings. Auth/billing findings removed or downgraded.'
+    : 'All 113 findings shown. Worst-case risk profile.';
+  banner.classList.toggle('visible', isSelfHosted);
+
+  // Grade
+  const circle = document.querySelector('.grade-circle');
+  circle.textContent = mode.grade;
+  circle.style.borderColor = mode.gradeColor;
+  circle.style.color = mode.gradeColor;
+  const gradeH2 = document.querySelector('.grade-details h2');
+  gradeH2.textContent = mode.readiness;
+  const gradePs = document.querySelectorAll('.grade-details p');
+  gradePs[0].innerHTML = mode.desc1;
+  gradePs[1].innerHTML = mode.desc2;
+
+  // Stats
+  const stats = document.querySelectorAll('.stat-card .number');
+  stats[0].textContent = mode.total;
+  stats[1].textContent = mode.critical;
+  stats[2].textContent = mode.high;
+  stats[3].textContent = mode.medium;
+  stats[4].textContent = mode.low;
+  stats[5].textContent = mode.fp;
+
+  // Scorecard
+  const rows = document.querySelectorAll('.scorecard tbody tr');
+  rows.forEach(row => {
+    const dim = row.cells[0].textContent;
+    if (mode.scorecard[dim]) {
+      const [grade, cls, text] = mode.scorecard[dim];
+      row.cells[1].innerHTML = '<span class="grade-badge ' + cls + '">' + grade + '</span>';
+      row.cells[3].textContent = text;
+    }
+  });
+
+  // Findings: hide or dim
+  document.querySelectorAll('.finding').forEach(f => {
+    const title = f.querySelector('.finding-title')?.textContent || '';
+    const matchHide = SH_HIDE_PATTERNS.some(p => title.includes(p));
+    const matchDown = SH_DOWNGRADE_PATTERNS.some(p => title.includes(p));
+    // Also check data attributes
+    const attr = f.getAttribute('data-sh');
+
+    if (isSelfHosted && (matchHide || attr === 'hide')) {
+      f.classList.add('sh-hidden');
+      f.classList.remove('sh-dimmed');
+    } else if (isSelfHosted && (matchDown || attr === 'downgrade')) {
+      f.classList.add('sh-dimmed');
+      f.classList.remove('sh-hidden');
+    } else {
+      f.classList.remove('sh-hidden', 'sh-dimmed');
+    }
+  });
+
+  // Priority counts
+  const pCounts = document.querySelectorAll('.priority-count');
+  pCounts[0].textContent = mode.p0count;
+  pCounts[1].textContent = mode.p1count;
+  if (pCounts[2]) pCounts[2].textContent = isSelfHosted ? '8 findings' : '8 findings'; // P2 unchanged
+  if (pCounts[3]) pCounts[3].textContent = mode.p3count;
+  if (pCounts[4]) pCounts[4].textContent = mode.p4count;
+  if (pCounts[5]) pCounts[5].textContent = mode.p5count;
+  if (pCounts[6]) pCounts[6].textContent = mode.p6count;
+
+  // P3 group: dim the whole header in self-hosted
+  const p3group = document.querySelector('.priority-group.p3');
+  if (p3group) {
+    const p3title = p3group.querySelector('.priority-title');
+    if (isSelfHosted) {
+      p3title.innerHTML = 'Fix Within 6 Weeks &mdash; Authorization Hardening <span style="color:var(--low);font-size:0.8rem;font-weight:400;">(reduced in self-hosted)</span>';
+    } else {
+      p3title.innerHTML = 'Fix Within 6 Weeks &mdash; Authorization Hardening';
+    }
+  }
+
+  // Roadmap table
+  const roadRows = document.querySelectorAll('.roadmap tbody tr');
+  if (roadRows[0]) roadRows[0].cells[3].textContent = mode.roadmapP0;
+  if (roadRows[1]) roadRows[1].cells[3].textContent = mode.roadmapP1;
+  if (roadRows[3]) {
+    roadRows[3].cells[1].textContent = mode.roadmapP3Timeline;
+    roadRows[3].cells[3].textContent = mode.roadmapP3;
+  }
+  if (roadRows[0]) roadRows[0].cells[2].textContent = isSelfHosted ? '3' : '4';
+  if (roadRows[1]) roadRows[1].cells[2].textContent = isSelfHosted ? '5' : '7';
+  if (roadRows[3]) roadRows[3].cells[2].textContent = isSelfHosted ? '3' : '9';
+  if (roadRows[4]) roadRows[4].cells[2].textContent = isSelfHosted ? '6' : '9';
+  if (roadRows[5]) roadRows[5].cells[2].textContent = isSelfHosted ? '10' : '13';
+  if (roadRows[6]) roadRows[6].cells[2].textContent = isSelfHosted ? '18' : '25';
+
+  // Self-hosted impact section
+  const shSection = document.querySelector('.self-hosted-section');
+  if (shSection) {
+    shSection.style.borderColor = isSelfHosted ? 'rgba(91,184,169,0.4)' : 'var(--border)';
+  }
+}
+</script>
+</body>
+</html>

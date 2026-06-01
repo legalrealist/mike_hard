@@ -1,8 +1,22 @@
 # Mike
 
-Mike is a legal document assistant with a Next.js frontend, an Express backend, Supabase Auth/Postgres, and Cloudflare R2-compatible object storage.
+Mike (Hardened) is a security-hardened fork of MikeOSS, the open-source legal document assistant. This version addresses security vulnerabilities and applies defensive improvements across the Next.js frontend, Express backend, Supabase Auth/Postgres, and Cloudflare R2-compatible object storage stack.
 
 Website: [mikeoss.com](https://mikeoss.com)
+
+## Security Audit Remediation Status
+
+> **Status: In Progress** — This is an active effort. Not all issues have been addressed yet.
+
+Based on the [adversarial security review](adversarial-review-report.html) (2026-05-28, 113 findings across 9 dimensions), the three highest-impact security issues are:
+
+1. **Prompt injection** — Documents from opposing counsel are injected verbatim into LLM context with no sanitization or content boundaries. Shared workflows can carry malicious prompts. The LLM has full tool access (edit_document, generate_docx), so a poisoned PDF can silently modify contracts or exfiltrate documents.
+
+2. **Concurrency / data corruption** — Zero transactions, zero locks, zero optimistic concurrency anywhere. Document versioning — the core feature — silently loses data under normal concurrent usage. Concurrent edits, version uploads, and tracked-change resolutions all race.
+
+3. **Server availability** — No global error handler (one unhandled rejection crashes the process for all users), 100MB file uploads held entirely in memory, and a 50MB JSON body limit on all routes. A few concurrent uploads can OOM the server.
+
+See the full report for all 113 findings across 6 priority tiers.
 
 ## Contents
 
