@@ -6,7 +6,7 @@ Website: [mikeoss.com](https://mikeoss.com)
 
 ## Security Audit Remediation Status
 
-> **Status: In Progress** — This is an active effort. Not all issues have been addressed yet.
+> **Status: In Progress** — Fixes have not been applied yet. This README will be updated as issues are resolved.
 
 Based on the [adversarial security review](adversarial-review-report.html) (2026-05-28, 113 findings across 9 dimensions), the three highest-impact security issues are:
 
